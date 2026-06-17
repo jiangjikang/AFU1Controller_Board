@@ -4,7 +4,11 @@
 
 #include "flow.h"
 #include "dac.h"
+#include "cmd.h"
 #include "stm32h7xx_hal_dac.h"
+
+
+
 
 void set_flow(uint8_t flow)
 {
@@ -14,6 +18,8 @@ void set_flow(uint8_t flow)
 
     DAC1_Set_Vol(dac_mv);
 }
+
+
 
 
 
@@ -33,6 +39,15 @@ void DAC1_Set_Vol(uint16_t vo1)
 
     HAL_DAC_SetValue(&hdac1, DAC_CHANNEL_1, DAC_ALIGN_12B_R, (uint32_t)temp);
 }
+
+
+
+
+
+
+
+
+
 
 
 

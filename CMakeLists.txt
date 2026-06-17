@@ -41,6 +41,8 @@ add_executable(${CMAKE_PROJECT_NAME}
         BSP/ads8688.h
         BSP/flow.c
         BSP/flow.h
+        BSP/cmd.c
+        BSP/cmd.h
 )
 
 # Add STM32CubeMX generated sources
