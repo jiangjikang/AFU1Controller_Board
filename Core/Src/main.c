@@ -24,7 +24,6 @@
 #include "spi.h"
 #include "usart.h"
 #include "gpio.h"
-#include "../../BSP/motor.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -106,7 +105,6 @@ int main(void)
 
   /* Start scheduler */
   osKernelStart();
-  inverter_set_freq(20);
 
   /* We should never get here as control is now taken by the scheduler */
 

@@ -45,4 +45,9 @@ extern Cylinder_t current_cylinder;
 void Cylinder_CloseAll(void);
 void Cylinder_Open(Cylinder_t cyl);
 
+void ProcessUartCommand(uint8_t *cmd, uint16_t len);
+static uint8_t ParseSetCylinderCommand(const uint8_t *cmd, Cylinder_t *cyl);
+static uint8_t IsCommandSpace(uint8_t ch);
+static void UartSendString(const char *str);
+
 #endif //AFU1_CAIL_BOARD_AIR_CYLINDER_H

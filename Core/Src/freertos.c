@@ -53,10 +53,10 @@
 /* USER CODE BEGIN Variables */
 
 /* USER CODE END Variables */
-/* Definitions for UartShow */
-osThreadId_t UartShowHandle;
-const osThreadAttr_t UartShow_attributes = {
-  .name = "UartShow",
+/* Definitions for AirCylinder */
+osThreadId_t AirCylinderHandle;
+const osThreadAttr_t AirCylinder_attributes = {
+  .name = "AirCylinder",
   .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
@@ -77,14 +77,10 @@ const osThreadAttr_t Flow_controller_attributes = {
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
-static void ProcessUartCommand(uint8_t *cmd, uint16_t len);
-static uint8_t ParseSetCylinderCommand(const uint8_t *cmd, Cylinder_t *cyl);
-static uint8_t IsCommandSpace(uint8_t ch);
-static void UartSendString(const char *str);
 
 /* USER CODE END FunctionPrototypes */
 
-void StartDefaultTask(void *argument);
+void AirCylinderTask(void *argument);
 void Board_LED_Start(void *argument);
 void Flow_controller_Start(void *argument);
 
@@ -117,8 +113,8 @@ void MX_FREERTOS_Init(void) {
   /* USER CODE END RTOS_QUEUES */
 
   /* Create the thread(s) */
-  /* creation of UartShow */
-  UartShowHandle = osThreadNew(StartDefaultTask, NULL, &UartShow_attributes);
+  /* creation of AirCylinder */
+  AirCylinderHandle = osThreadNew(AirCylinderTask, NULL, &AirCylinder_attributes);
 
   /* creation of Board_LED */
   Board_LEDHandle = osThreadNew(Board_LED_Start, NULL, &Board_LED_attributes);
@@ -136,18 +132,18 @@ void MX_FREERTOS_Init(void) {
 
 }
 
-/* USER CODE BEGIN Header_StartDefaultTask */
+/* USER CODE BEGIN Header_AirCylinderTask */
 /**
-  * @brief  Function implementing the defaultTask thread.
+  * @brief  Function implementing the AirCylinder thread.
   * @param  argument: Not used
   * @retval None
   */
-/* USER CODE END Header_StartDefaultTask */
-void StartDefaultTask(void *argument)
+/* USER CODE END Header_AirCylinderTask */
+void AirCylinderTask(void *argument)
 {
-  /* USER CODE BEGIN StartDefaultTask */
-  uint16_t len = 0;
+  /* USER CODE BEGIN AirCylinderTask */
   /* Infinite loop */
+  uint16_t len = 0;
   for(;;)
   {
     if (g_usart_rx_sta & 0x8000)
@@ -158,18 +154,9 @@ void StartDefaultTask(void *argument)
       osDelay(1);
       continue;
     }
-
-    if (g_usart_rx_sta & 0x8000)        /* 接收完了一次数据 */
-    {
-      len = g_usart_rx_sta & 0x3fff;  /* 得到此次接收到的数据长度 */
-      HAL_UART_Transmit(&huart1, (uint8_t *)"set value:", 10, 1000);   /* 发送接收到的数据 */
-      HAL_UART_Transmit(&huart1, (uint8_t *)g_usart_rx_buf, len, 1000);   /* 发送接收到的数据 */
-      while(__HAL_UART_GET_FLAG(&huart1, UART_FLAG_TC) != SET);           /* 等待发送完成 */
-      g_usart_rx_sta = 0;
-    }
     osDelay(1);
   }
-  /* USER CODE END StartDefaultTask */
+  /* USER CODE END AirCylinderTask */
 }
 
 /* USER CODE BEGIN Header_Board_LED_Start */
@@ -212,111 +199,7 @@ void Flow_controller_Start(void *argument)
 
 /* Private application code --------------------------------------------------*/
 /* USER CODE BEGIN Application */
-static void ProcessUartCommand(uint8_t *cmd, uint16_t len)
-{
-  Cylinder_t cyl = CYL_NONE;
 
-  if (len >= 200)
-  {
-    len = 199;
-  }
-  cmd[len] = '\0';
-
-  if (ParseSetCylinderCommand(cmd, &cyl) != 0)
-  {
-    char ok_msg[] = "OK: cyl 1\r\n";
-
-    if (cyl == CYL_NONE)
-    {
-      Cylinder_CloseAll();
-    }
-    else
-    {
-      Cylinder_Open(cyl);
-    }
-    ok_msg[8] = (char)('0' + (uint8_t)cyl);
-    UartSendString(ok_msg);
-  }
-  else
-  {
-    UartSendString("ERR: use set cyl 0-7\r\n");
-  }
-}
-
-static uint8_t ParseSetCylinderCommand(const uint8_t *cmd, Cylinder_t *cyl)
-{
-  const uint8_t set_kw[] = "set";
-  const uint8_t cyl_kw[] = "cyl";
-  uint8_t i = 0;
-
-  while (IsCommandSpace(*cmd))
-  {
-    cmd++;
-  }
-
-  for (i = 0; i < sizeof(set_kw) - 1; i++)
-  {
-    if (cmd[i] != set_kw[i])
-    {
-      return 0;
-    }
-  }
-  cmd += sizeof(set_kw) - 1;
-
-  if (!IsCommandSpace(*cmd))
-  {
-    return 0;
-  }
-  while (IsCommandSpace(*cmd))
-  {
-    cmd++;
-  }
-
-  for (i = 0; i < sizeof(cyl_kw) - 1; i++)
-  {
-    if (cmd[i] != cyl_kw[i])
-    {
-      return 0;
-    }
-  }
-  cmd += sizeof(cyl_kw) - 1;
-
-  if (!IsCommandSpace(*cmd))
-  {
-    return 0;
-  }
-  while (IsCommandSpace(*cmd))
-  {
-    cmd++;
-  }
-
-  if ((*cmd < '0') || (*cmd > '7'))
-  {
-    return 0;
-  }
-
-  *cyl = (Cylinder_t)(*cmd - '0');
-  cmd++;
-
-  while (IsCommandSpace(*cmd))
-  {
-    cmd++;
-  }
-
-  return (*cmd == '\0') ? 1 : 0;
-}
-
-static uint8_t IsCommandSpace(uint8_t ch)
-{
-  return (ch == ' ') || (ch == '\t');
-}
-
-
-
-static void UartSendString(const char *str)
-{
-  HAL_UART_Transmit(&huart1, (const uint8_t *)str, (uint16_t)strlen(str), 1000);
-}
 
 /* USER CODE END Application */
 

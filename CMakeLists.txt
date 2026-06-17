@@ -33,16 +33,14 @@ enable_language(C ASM)
 
 # Create an executable object type
 add_executable(${CMAKE_PROJECT_NAME}
-        Core/Src/Flow_Task.c
-        Core/Inc/Flow_Task.h
         BSP/air_cylinder.c
         BSP/air_cylinder.h
-        BSP/motor.c
-        BSP/motor.h
         BSP/pid.c
         BSP/pid.h
         BSP/ads8688.c
         BSP/ads8688.h
+        BSP/flow.c
+        BSP/flow.h
 )
 
 # Add STM32CubeMX generated sources

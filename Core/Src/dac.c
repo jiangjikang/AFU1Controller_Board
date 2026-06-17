@@ -120,13 +120,6 @@ void HAL_DAC_MspDeInit(DAC_HandleTypeDef* dacHandle)
 }
 
 /* USER CODE BEGIN 1 */
-void DAC1_Set_Vol(uint16_t vol)
-{
-  double temp=vol;
-  temp/=1000;
-  temp=temp*4096/24.0;
-  HAL_DAC_SetValue(&hdac1,DAC_CHANNEL_1,DAC_ALIGN_12B_R,temp);//12位右对齐数据格式设置DAC值
 
-}
 /* USER CODE END 1 */
 
