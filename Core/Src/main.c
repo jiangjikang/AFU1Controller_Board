@@ -21,8 +21,10 @@
 #include "FreeRTOS.h"
 #include "cmsis_os2.h"
 #include "dac.h"
+#include "spi.h"
 #include "usart.h"
 #include "gpio.h"
+#include "../../BSP/motor.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -93,6 +95,7 @@ int main(void)
   MX_GPIO_Init();
   MX_USART1_UART_Init();
   MX_DAC1_Init();
+  MX_SPI4_Init();
   /* USER CODE BEGIN 2 */
 
   /* USER CODE END 2 */
@@ -103,6 +106,7 @@ int main(void)
 
   /* Start scheduler */
   osKernelStart();
+  inverter_set_freq(20);
 
   /* We should never get here as control is now taken by the scheduler */
 

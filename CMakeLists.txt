@@ -39,8 +39,10 @@ add_executable(${CMAKE_PROJECT_NAME}
         BSP/air_cylinder.h
         BSP/motor.c
         BSP/motor.h
-        Core/Src/pid.c
-        Core/Inc/pid.h
+        BSP/pid.c
+        BSP/pid.h
+        BSP/ads8688.c
+        BSP/ads8688.h
 )
 
 # Add STM32CubeMX generated sources

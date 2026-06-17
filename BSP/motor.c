@@ -20,3 +20,17 @@ void DAC1_Set_Vo1(uint16_t vo1)
     temp = temp * 4096 / 3.3;
     HAL_DAC_SetValue(&hdac1, DAC_CHANNEL_1, DAC_ALIGN_12B_R, temp);
 }
+
+void inverter_set_freq(float freq_hz)
+{
+    float vout;
+    float vdac;
+
+    vout = freq_hz * 10.0f / 50.0f;
+    vdac = vout / 3.1428571428571f;
+
+    DAC1_Set_Vo1((uint16_t)(vdac * 1000));
+}
+
+
+

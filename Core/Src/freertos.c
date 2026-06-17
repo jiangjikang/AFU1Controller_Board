@@ -143,10 +143,10 @@ void MX_FREERTOS_Init(void) {
   * @retval None
   */
 /* USER CODE END Header_StartDefaultTask */
-uint8_t len;
 void StartDefaultTask(void *argument)
 {
   /* USER CODE BEGIN StartDefaultTask */
+  uint16_t len = 0;
   /* Infinite loop */
   for(;;)
   {

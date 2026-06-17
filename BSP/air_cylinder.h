@@ -42,6 +42,7 @@ typedef enum
 
 extern Cylinder_t current_cylinder;
 
+void Cylinder_CloseAll(void);
 void Cylinder_Open(Cylinder_t cyl);
 
 #endif //AFU1_CAIL_BOARD_AIR_CYLINDER_H
