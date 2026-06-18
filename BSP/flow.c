@@ -20,11 +20,6 @@ void set_flow(uint8_t flow)
 }
 
 
-
-
-
-// Set DAC channel 1 output voltage.
-// vo2: 0~3300 means 0~3.3V.
 /**
  * @brief 设置DAC1通道1输出电压
  * @param vo1 DAC输出电压，单位：mV（0~3300）
@@ -38,6 +33,11 @@ void DAC1_Set_Vol(uint16_t vo1)
     temp = temp * 4095.0f / 3300.0f;
 
     HAL_DAC_SetValue(&hdac1, DAC_CHANNEL_1, DAC_ALIGN_12B_R, (uint32_t)temp);
+}
+
+float get_flow()
+{
+
 }
 
 

@@ -26,10 +26,9 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include <stdio.h>
-#include <string.h>
 
-#include "dac.h"
+#include <string.h>
+#include "../../BSP/cmd.h"
 #include "usart.h"
 #include "../../BSP/air_cylinder.h"
 /* USER CODE END Includes */
@@ -71,7 +70,7 @@ const osThreadAttr_t Board_LED_attributes = {
 osThreadId_t Flow_controllerHandle;
 const osThreadAttr_t Flow_controller_attributes = {
   .name = "Flow_controller",
-  .stack_size = 128 * 4,
+  .stack_size = 512 * 4,
   .priority = (osPriority_t) osPriorityLow,
 };
 
@@ -143,17 +142,8 @@ void AirCylinderTask(void *argument)
 {
   /* USER CODE BEGIN AirCylinderTask */
   /* Infinite loop */
-  uint16_t len = 0;
   for(;;)
   {
-    if (g_usart_rx_sta & 0x8000)
-    {
-      len = g_usart_rx_sta & 0x3fff;
-      ProcessUartCommand(g_usart_rx_buf, len);
-      g_usart_rx_sta = 0;
-      osDelay(1);
-      continue;
-    }
     osDelay(1);
   }
   /* USER CODE END AirCylinderTask */
@@ -190,9 +180,16 @@ void Flow_controller_Start(void *argument)
 {
   /* USER CODE BEGIN Flow_controller_Start */
   /* Infinite loop */
+  uint16_t len = 0;
   for(;;)
   {
-    osDelay(1000);
+    if (g_usart_rx_sta & 0x8000)
+    {
+      len = g_usart_rx_sta & 0x3fff;
+      ProcessUartCommand(g_usart_rx_buf, len);
+      g_usart_rx_sta = 0;
+    }
+    osDelay(1);
   }
   /* USER CODE END Flow_controller_Start */
 }
