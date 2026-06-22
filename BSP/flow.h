@@ -9,6 +9,6 @@
 #define MAX_FLOW        250
 
 void DAC1_Set_Vol(uint16_t vo1);
-void set_flow(uint8_t flow);
+void set_flow(uint16_t flow);
 
 #endif //AFU1_CAIL_BOARD_FLOW_H

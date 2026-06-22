@@ -3,7 +3,6 @@
 //
 
 #include "air_cylinder.h"
-#include <string.h>
 #include "cmd.h"
 #include "usart.h"
 

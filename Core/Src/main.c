@@ -172,6 +172,16 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+// void vApplicationIdleHook()
+// {
+//   taskDISABLE_INTERRUPTS();
+//
+//   while(1)
+//   {
+//     UartSendString("Stack OverFlow!");
+//     for(volatile uint32_t i=0; i<10000000; i++);
+//   }
+// }
 
 /* USER CODE END 4 */
 

@@ -23,6 +23,7 @@ uint8_t IsCommandSpace(uint8_t ch)
 
 uint8_t ParseCommand(const char *str, Command_t *cmd)
 {
+
     char action[16];
     char object[16];
     int value;

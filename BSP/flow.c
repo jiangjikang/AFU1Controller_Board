@@ -10,7 +10,7 @@
 
 
 
-void set_flow(uint8_t flow)
+void set_flow(uint16_t flow)
 {
     uint16_t dac_mv;
 

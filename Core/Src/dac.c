@@ -60,7 +60,7 @@ void MX_DAC1_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN DAC1_Init 2 */
-
+  HAL_DAC_Start(&hdac1, DAC_CHANNEL_1);
   /* USER CODE END DAC1_Init 2 */
 
 }
@@ -83,7 +83,7 @@ void HAL_DAC_MspInit(DAC_HandleTypeDef* dacHandle)
     */
     GPIO_InitStruct.Pin = GPIO_PIN_4;
     GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
-    GPIO_InitStruct.Pull = GPIO_PULLDOWN;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
     HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
     /* DAC1 interrupt Init */
