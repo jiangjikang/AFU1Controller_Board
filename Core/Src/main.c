@@ -21,6 +21,7 @@
 #include "FreeRTOS.h"
 #include "cmsis_os2.h"
 #include "dac.h"
+#include "dwt.h"
 #include "spi.h"
 #include "usart.h"
 #include "gpio.h"
@@ -95,6 +96,7 @@ int main(void)
   MX_USART1_UART_Init();
   MX_DAC1_Init();
   MX_SPI4_Init();
+  DWT_Init();
   /* USER CODE BEGIN 2 */
 
   /* USER CODE END 2 */

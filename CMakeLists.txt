@@ -43,6 +43,8 @@ add_executable(${CMAKE_PROJECT_NAME}
         BSP/flow.h
         BSP/cmd.c
         BSP/cmd.h
+        Core/Src/dwt.c
+        Core/Inc/dwt.h
 )
 
 # Add STM32CubeMX generated sources
