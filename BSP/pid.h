@@ -13,7 +13,9 @@ typedef struct
     float Kd;   //微分项系数
     float Sp;   //输入项系数
 
-    uint64_t last_T;
+    uint64_t last_T;    // 上一次PID运行的时间
+    float last_E;       // 上一次PID运行产生的误差
+    float last_I;       // 上一次PID运行产生的积分值
 
 } PID_TypeDef;
 

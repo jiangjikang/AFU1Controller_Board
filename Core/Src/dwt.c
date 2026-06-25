@@ -2,10 +2,8 @@
 // Created by Jack on 2026/6/23.
 //
 
-#include "core_cm7.h"
 #include "dwt.h"
-
-#include "system_stm32h7xx.h"
+#include "stm32h7xx_hal.h"
 
 
 void DWT_Init(void)
@@ -21,7 +19,7 @@ void DWT_Init(void)
 }
 
 
-uint32_t DWT_GetUs(void)
+uint64_t DWT_GetUs(void)
 {
     return DWT->CYCCNT / (SystemCoreClock / 1000000);
 }

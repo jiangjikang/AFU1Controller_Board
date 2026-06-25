@@ -1,6 +1,23 @@
-//
-// Created by Jack on 2026/6/16.
-//
+/**
+******************************************************************************
+ * @file    ads8688.c
+ * @author  JackJiang
+ * @brief   ADS8688 SPI驱动
+ * @version V1.0
+ * @date    2026-06-25
+ *
+ * @details
+ *          实现ADS8688的初始化、寄存器配置、
+ *          手动通道采样以及数据读取功能。
+ *
+ *          硬件接口：
+ *          SPI  : SPI4
+ *          CS   : PE4
+ *          RST  : PC13
+ *          DAISY: PE3
+ *
+ ******************************************************************************
+ */
 
 #ifndef AFU1_CAIL_BOARD_ADS8688_H
 #define AFU1_CAIL_BOARD_ADS8688_H
@@ -56,6 +73,23 @@
 #define VREF_B_0625						0x02	// 通道输入范围±0.625*VREF
 #define VREF_U_25						0x05	// 通道输入范围2.5*VREF
 #define VREF_U_125						0x06	// 通道输入范围1.25*VREF
+
+#define ADS8688_CS_LOW() \
+HAL_GPIO_WritePin(GPIOE, GPIO_PIN_4, GPIO_PIN_RESET)
+
+#define ADS8688_CS_HIGH() \
+HAL_GPIO_WritePin(GPIOE, GPIO_PIN_4, GPIO_PIN_SET)
+
+
+#include "stm32h7xx.h"
+
+
+
+HAL_StatusTypeDef ads8688_write_command(uint16_t comm);
+HAL_StatusTypeDef ads8688_write_program(uint8_t addr,uint8_t data);
+HAL_StatusTypeDef ads8688_get_man_ch_data(uint16_t ch, uint16_t *data);
+void ADS8688_Init(void);
+
 
 #endif //AFU1_CAIL_BOARD_ADS8688_H
 

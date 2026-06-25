@@ -6,9 +6,10 @@
 #include "dac.h"
 #include "cmd.h"
 #include "stm32h7xx_hal_dac.h"
+#include "pid.h"
 
 
-
+static PID_TypeDef PID_Flow;
 
 void set_flow(uint16_t flow)
 {
@@ -35,8 +36,14 @@ void DAC1_Set_Vol(uint16_t vo1)
     HAL_DAC_SetValue(&hdac1, DAC_CHANNEL_1, DAC_ALIGN_12B_R, (uint32_t)temp);
 }
 
-float get_flow()
+// float get_flow()
+// {
+//
+// }
+
+void App_Moter_Init(void)
 {
+    PID_Init(&PID_Flow, 0.5, 7, 0);
 
 }
 
