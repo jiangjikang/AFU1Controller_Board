@@ -27,10 +27,13 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 
+#include <stdio.h>
 #include <string.h>
 #include "../../BSP/cmd.h"
 #include "usart.h"
 #include "../../BSP/air_cylinder.h"
+#include "../../BSP/ads8688.h"
+#include "../../BSP/filter.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -180,7 +183,17 @@ void Flow_controller_Start(void *argument)
 {
   /* USER CODE BEGIN Flow_controller_Start */
   /* Infinite loop */
+  uint16_t adc_data_tmp = 0;
+  uint16_t adc_data = 0;
   uint16_t len = 0;
+  struct median_filter adc_median_filter;
+  float volt_mV;
+
+
+  ADS8688_Init();
+  median_filter_init(&adc_median_filter, 10);
+
+
   for(;;)
   {
     if (g_usart_rx_sta & 0x8000)
@@ -189,7 +202,18 @@ void Flow_controller_Start(void *argument)
       ProcessUartCommand(g_usart_rx_buf, len);
       g_usart_rx_sta = 0;
     }
-    osDelay(1);
+
+    Get_MAN_CH_Data(MAN_CH_0, &adc_data_tmp);
+    adc_data = median_filter(&adc_median_filter, adc_data_tmp);
+
+    volt_mV = ((float)adc_data - 32767.0f) * 10240.0f / 65536.0f;
+
+    char msg[64];
+    snprintf(msg, sizeof(msg), "raw=0x%04X, filt=0x%04X, volt=%d mV\r\n",
+         adc_data_tmp, adc_data, (int)volt_mV);
+    UartSendString(msg);
+
+    osDelay(1000);
   }
   /* USER CODE END Flow_controller_Start */
 }

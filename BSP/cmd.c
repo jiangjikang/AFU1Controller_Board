@@ -11,7 +11,7 @@
 
 void UartSendString(const char *str)
 {
-    HAL_UART_Transmit(&huart1, (const uint8_t *)str, (uint16_t)strlen(str), 1000);
+    HAL_UART_Transmit(&huart1, (const uint8_t *)str, (uint16_t)strlen(str), 50);
 }
 
 uint8_t IsCommandSpace(uint8_t ch)

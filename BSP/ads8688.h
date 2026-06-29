@@ -1,95 +1,84 @@
 /**
-******************************************************************************
- * @file    ads8688.c
- * @author  JackJiang
- * @brief   ADS8688 SPI驱动
- * @version V1.0
- * @date    2026-06-25
+ * @file ads8688.h
+ * @brief ADS8688 SPI 驱动接口。
  *
- * @details
- *          实现ADS8688的初始化、寄存器配置、
- *          手动通道采样以及数据读取功能。
- *
- *          硬件接口：
- *          SPI  : SPI4
- *          CS   : PE4
- *          RST  : PC13
- *          DAISY: PE3
- *
- ******************************************************************************
+ * 硬件连接：
+ * - SPI4_SCK  : PE2
+ * - SPI4_MISO : PE5
+ * - SPI4_MOSI : PE6
+ * - CS        : PE4
+ * - DAISY     : PE3
+ * - RESET     : PC13
  */
 
 #ifndef AFU1_CAIL_BOARD_ADS8688_H
 #define AFU1_CAIL_BOARD_ADS8688_H
 
+#include <stdint.h>
 
-//-----------------------------------------------------------------
-// 宏定义
-//-----------------------------------------------------------------
-// 命令寄存器
-#define NO_OP				            0x0000	// 继续操作
-#define STDBY				            0x8200	// 进入待机状态
-#define PWR_DN				            0x8300	// 设备断电
-#define RST					            0x8500	// 复位
-#define AUTO_RST			            0xA000	// 重启后启动自动模式
-#define MAN_CH_0			            0xC000	// 选择通道0输入
-#define MAN_CH_1			            0xC400	// 选择通道1输入
-#define MAN_CH_2			            0xC800	// 选择通道2输入
-#define MAN_CH_3			            0xCC00	// 选择通道3输入
-#define MAN_CH_4			            0xD000	// 选择通道4输入
-#define MAN_CH_5			            0xD400	// 选择通道5输入
-#define MAN_CH_6			            0xD800	// 选择通道6输入
-#define MAN_CH_7			            0xDC00	// 选择通道7输入
-#define MAN_AUX				            0xE000	// 选择通道AUX输入
+#include "stm32h7xx_hal.h"
 
-// 程序寄存器
-#define AUTO_SEQ_EN						0x01	// 自动扫描排序控制寄存器
-#define CH_PWR_DN			 			0x02	// 通道掉电寄存器
-#define FEATURE_SELECT 					0x03	// 器件特性选择控制寄存器
+/* ADS8688 命令字。 */
+#define NO_OP                   0x0000U
+#define STDBY                   0x8200U
+#define PWR_DN                  0x8300U
+#define RST                     0x8500U
+#define AUTO_RST                0xA000U
+#define MAN_CH_0                0xC000U
+#define MAN_CH_1                0xC400U
+#define MAN_CH_2                0xC800U
+#define MAN_CH_3                0xCC00U
+#define MAN_CH_4                0xD000U
+#define MAN_CH_5                0xD400U
+#define MAN_CH_6                0xD800U
+#define MAN_CH_7                0xDC00U
+#define MAN_AUX                 0xE000U
 
-#define CH0_INPUT_RANGE 				0x05	// 通道0输入范围选择寄存器
-#define CH1_INPUT_RANGE 				0x06	// 通道1输入范围选择寄存器
-#define CH2_INPUT_RANGE 				0x07	// 通道2输入范围选择寄存器
-#define CH3_INPUT_RANGE 				0x08	// 通道3输入范围选择寄存器
-#define CH4_INPUT_RANGE 				0x09	// 通道4输入范围选择寄存器
-#define CH5_INPUT_RANGE 				0x0A	// 通道5输入范围选择寄存器
-#define CH6_INPUT_RANGE 				0x0B	// 通道6输入范围选择寄存器
-#define CH7_INPUT_RANGE 				0x0C	// 通道7输入范围选择寄存器
-#define CH0_HYSTERESIS 					0x15	//
-#define CH0_HIGH_THRESHOLD_MSB 	        0x16	//
-#define CH0_HIGH_THRESHOLD_LSB 	        0x17	//
-#define CH0_LOW_THRESHOLD_MSB 	        0x18	//
-#define CH0_LOW_THRESHOLD_LSB 	        0x19	//
-#define CH7_HYSTERESIS 					0x38	//
-#define CH7_HIGH_THRESHOLD_MSB 	        0x39	//
-#define CH7_HIGH_THRESHOLD_LSB 	        0x3A	//
-#define CH7_LOW_THRESHOLD_MSB 	        0x3B	//
-#define CH7_LOW_THRESHOLD_LSB 	        0x3C	//
-#define COMMAND_READ_BACK 			    0x3F	// 命令回读寄存器，只读
+/* ADS8688 程序寄存器地址。 */
+#define AUTO_SEQ_EN             0x01U
+#define CH_PWR_DN               0x02U
+#define FEATURE_SELECT          0x03U
+#define CH0_INPUT_RANGE         0x05U
+#define CH1_INPUT_RANGE         0x06U
+#define CH2_INPUT_RANGE         0x07U
+#define CH3_INPUT_RANGE         0x08U
+#define CH4_INPUT_RANGE         0x09U
+#define CH5_INPUT_RANGE         0x0AU
+#define CH6_INPUT_RANGE         0x0BU
+#define CH7_INPUT_RANGE         0x0CU
+#define CH0_HYSTERESIS          0x15U
+#define CH0_HIGH_THRESHOLD_MSB  0x16U
+#define CH0_HIGH_THRESHOLD_LSB  0x17U
+#define CH0_LOW_THRESHOLD_MSB   0x18U
+#define CH0_LOW_THRESHOLD_LSB   0x19U
+#define CH7_HYSTERESIS          0x38U
+#define CH7_HIGH_THRESHOLD_MSB  0x39U
+#define CH7_HIGH_THRESHOLD_LSB  0x3AU
+#define CH7_LOW_THRESHOLD_MSB   0x3BU
+#define CH7_LOW_THRESHOLD_LSB   0x3CU
+#define COMMAND_READ_BACK       0x3FU
 
-// 输入范围（VREF = 4.096V）
-#define VREF_B_25						0x00	// 通道输入范围±2.5*VREF
-#define VREF_B_125						0x01	// 通道输入范围±1.25*VREF
-#define VREF_B_0625						0x02	// 通道输入范围±0.625*VREF
-#define VREF_U_25						0x05	// 通道输入范围2.5*VREF
-#define VREF_U_125						0x06	// 通道输入范围1.25*VREF
+/* 通道输入量程配置值。VREF = 4.096 V。 */
+#define VREF_B_25               0x00U  /* 双极性 +-2.5 * VREF，约 +-10.24 V。 */
+#define VREF_B_125              0x01U  /* 双极性 +-1.25 * VREF，约 +-5.12 V。 */
+#define VREF_B_0625             0x02U  /* 双极性 +-0.625 * VREF，约 +-2.56 V。 */
+#define VREF_U_25               0x05U  /* 单极性 0 ~ 2.5 * VREF，约 0 ~ 10.24 V。 */
+#define VREF_U_125              0x06U  /* 单极性 0 ~ 1.25 * VREF，约 0 ~ 5.12 V。 */
 
-#define ADS8688_CS_LOW() \
-HAL_GPIO_WritePin(GPIOE, GPIO_PIN_4, GPIO_PIN_RESET)
+/* ADS8688 控制引脚。 */
+#define RST_L                   HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET)
+#define RST_H                   HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET)
+#define DAISY_L                 HAL_GPIO_WritePin(GPIOE, GPIO_PIN_3, GPIO_PIN_RESET)
+#define DAISY_H                 HAL_GPIO_WritePin(GPIOE, GPIO_PIN_3, GPIO_PIN_SET)
+#define CS_L                    HAL_GPIO_WritePin(GPIOE, GPIO_PIN_4, GPIO_PIN_RESET)
+#define CS_H                    HAL_GPIO_WritePin(GPIOE, GPIO_PIN_4, GPIO_PIN_SET)
 
-#define ADS8688_CS_HIGH() \
-HAL_GPIO_WritePin(GPIOE, GPIO_PIN_4, GPIO_PIN_SET)
-
-
-#include "stm32h7xx.h"
-
-
-
-HAL_StatusTypeDef ads8688_write_command(uint16_t comm);
-HAL_StatusTypeDef ads8688_write_program(uint8_t addr,uint8_t data);
-HAL_StatusTypeDef ads8688_get_man_ch_data(uint16_t ch, uint16_t *data);
+void GPIO_ADS8688_Configuration(void);
 void ADS8688_Init(void);
+void ADS8688_Write_Command(uint16_t com);
+void ADS8688_Write_Program(uint8_t addr, uint8_t data);
+uint8_t ADS8688_Read_Program(uint8_t addr);
+void Get_AUTO_RST_Mode_ADC_Data(uint8_t ch_num, uint16_t *data);
+void Get_MAN_CH_Data(uint16_t ch, uint16_t *data);
 
-
-#endif //AFU1_CAIL_BOARD_ADS8688_H
-
+#endif /* AFU1_CAIL_BOARD_ADS8688_H */

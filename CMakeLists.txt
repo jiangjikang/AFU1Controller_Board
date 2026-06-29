@@ -45,6 +45,8 @@ add_executable(${CMAKE_PROJECT_NAME}
         BSP/cmd.h
         Core/Src/dwt.c
         Core/Inc/dwt.h
+        BSP/filter.c
+        BSP/filter.h
 )
 
 # Add STM32CubeMX generated sources

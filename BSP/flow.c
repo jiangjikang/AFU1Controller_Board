@@ -36,10 +36,7 @@ void DAC1_Set_Vol(uint16_t vo1)
     HAL_DAC_SetValue(&hdac1, DAC_CHANNEL_1, DAC_ALIGN_12B_R, (uint32_t)temp);
 }
 
-// float get_flow()
-// {
-//
-// }
+
 
 void App_Moter_Init(void)
 {
