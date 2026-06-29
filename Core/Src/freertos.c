@@ -74,7 +74,7 @@ osThreadId_t Flow_controllerHandle;
 const osThreadAttr_t Flow_controller_attributes = {
   .name = "Flow_controller",
   .stack_size = 512 * 4,
-  .priority = (osPriority_t) osPriorityLow,
+  .priority = (osPriority_t) osPriorityHigh,
 };
 
 /* Private function prototypes -----------------------------------------------*/
@@ -206,7 +206,8 @@ void Flow_controller_Start(void *argument)
     Get_MAN_CH_Data(MAN_CH_0, &adc_data_tmp);
     adc_data = median_filter(&adc_median_filter, adc_data_tmp);
 
-    volt_mV = ((float)adc_data - 32767.0f) * 10240.0f / 65536.0f;
+    /* CH0 配置为单极性 0~2.5*VREF (0~10.24V)，码值 0x0000=0V, 0xFFFF=10.24V */
+    volt_mV = (float)adc_data * 10240.0f / 65536.0f;
 
     char msg[64];
     snprintf(msg, sizeof(msg), "raw=0x%04X, filt=0x%04X, volt=%d mV\r\n",

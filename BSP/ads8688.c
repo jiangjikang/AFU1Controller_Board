@@ -35,8 +35,8 @@ void GPIO_ADS8688_Configuration(void)
 /**
  * @brief 复位并初始化 ADS8688。
  *
- * 当前驱动默认使用手动通道读取模式。所有通道配置为双极性
- * +-2.5 * VREF 量程，CH0 可用于采集 499 欧姆采样电阻上的
+ * 当前驱动默认使用手动通道读取模式。CH0 配置为单极性
+ * 0 ~ 2.5 * VREF 量程，可用于采集 499 欧姆采样电阻上的
  * 4~20 mA 信号，对应电压约为 1.996 V ~ 9.980 V。
  */
 void ADS8688_Init(void)
@@ -63,6 +63,13 @@ void ADS8688_Init(void)
     ADS8688_Write_Program(AUTO_SEQ_EN, 0x00);
 
     ADS8688_Write_Command(MAN_CH_0);
+
+    /* 丢弃首次转换结果，确保后续读数为有效值 */
+    {
+        uint16_t dummy = 0;
+        HAL_Delay(1);
+        Get_MAN_CH_Data(MAN_CH_0, &dummy);
+    }
 }
 
 /**
@@ -71,13 +78,16 @@ void ADS8688_Init(void)
  */
 void ADS8688_Write_Command(uint16_t com)
 {
-    uint8_t wr_data[2];
+    uint8_t rx_data[4] = {0};
+    uint8_t wr_data[4];
 
     wr_data[0] = (uint8_t)(com >> 8);
     wr_data[1] = (uint8_t)(com & 0x00FF);
+    wr_data[2] = 0x00;
+    wr_data[3] = 0x00;
 
     CS_L;
-    (void)HAL_SPI_Transmit(&hspi4, wr_data, 2, 0xFFFF);
+    (void)HAL_SPI_TransmitReceive(&hspi4, wr_data, rx_data, 4, 0xFFFF);
     CS_H;
 }
 
@@ -154,17 +164,12 @@ void Get_AUTO_RST_Mode_ADC_Data(uint8_t ch_num, uint16_t *data)
  */
 void Get_MAN_CH_Data(uint16_t ch, uint16_t *data)
 {
-    uint8_t rx_data[4] = {0};
-    uint8_t wr_data[4];
+    uint8_t Rxdata[4];
+    uint8_t wr_data[4] = {0x00, 0x00, 0x00, 0x00};
 
-    wr_data[0] = (uint8_t)(ch >> 8);
-    wr_data[1] = (uint8_t)(ch & 0x00FF);
-    wr_data[2] = 0x00;
-    wr_data[3] = 0x00;
-
+    ADS8688_Write_Command(ch);
     CS_L;
-    (void)HAL_SPI_TransmitReceive(&hspi4, wr_data, rx_data, 4, 0xFFFF);
+    HAL_SPI_TransmitReceive(&hspi4, (uint8_t *)wr_data, (uint8_t *)Rxdata, 4, 0xFFFF);
     CS_H;
-
-    *data = ((uint16_t)rx_data[2] << 8) | rx_data[3];
+    *data = ((uint16_t)Rxdata[2] << 8) | Rxdata[3];
 }
