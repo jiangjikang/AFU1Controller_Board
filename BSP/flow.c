@@ -41,7 +41,7 @@ void DAC1_Set_Vol(uint16_t vo1)
 void App_Moter_Init(void)
 {
     PID_Init(&PID_Flow, 0.5, 7, 0);
-
+    PID_LimitConfig(&PID_Flow, 0, 10.5);
 }
 
 

@@ -13,14 +13,18 @@ typedef struct
     float Kd;   //微分项系数
     float Sp;   //输入项系数
 
-    uint64_t last_T;    // 上一次PID运行的时间
-    float last_E;       // 上一次PID运行产生的误差
-    float last_I;       // 上一次PID运行产生的积分值
+    uint64_t Last_T;    // 上一次PID运行的时间
+    float Last_E;       // 上一次PID运行产生的误差
+    float Last_I;       // 上一次PID运行产生的积分值
+
+    float UpperLimit;
+    float LowerLimit;
 
 } PID_TypeDef;
 
 void PID_Init(PID_TypeDef *PID, float Kp, float Ki, float Kd);
 void PID_ChangeSP(PID_TypeDef *PID, float SP);
 float PID_Compute(PID_TypeDef *PID, float FB);
+void PID_LimitConfig(PID_TypeDef *PID, float Upper, float  Lower);
 
 #endif //AFU1_CAIL_BOARD_PID_H
