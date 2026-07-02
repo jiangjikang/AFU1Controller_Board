@@ -52,7 +52,7 @@ void ADS8688_Init(void)
     HAL_Delay(1);
 
     ADS8688_Write_Program(CH0_INPUT_RANGE, VREF_U_25);
-    // ADS8688_Write_Program(CH1_INPUT_RANGE, VREF_B_25);
+    ADS8688_Write_Program(CH1_INPUT_RANGE, VREF_U_25);
     // ADS8688_Write_Program(CH2_INPUT_RANGE, VREF_B_25);
     // ADS8688_Write_Program(CH3_INPUT_RANGE, VREF_B_25);
     // ADS8688_Write_Program(CH4_INPUT_RANGE, VREF_B_25);

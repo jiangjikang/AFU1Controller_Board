@@ -10,6 +10,7 @@
 struct median_filter
 {
     int32_t *buf;
+    int32_t *sort_buf;
     int32_t len;
     int32_t last_value;
     uint16_t cnt;

@@ -34,6 +34,8 @@
 #include "../../BSP/air_cylinder.h"
 #include "../../BSP/ads8688.h"
 #include "../../BSP/filter.h"
+#include "../../BSP/flow.h"
+#include "dwt.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -183,15 +185,13 @@ void Flow_controller_Start(void *argument)
 {
   /* USER CODE BEGIN Flow_controller_Start */
   /* Infinite loop */
-  uint16_t adc_data_tmp = 0;
-  uint16_t adc_data = 0;
   uint16_t len = 0;
-  struct median_filter adc_median_filter;
-  float volt_mV;
+  uint8_t print_div = 0;
 
 
+  DWT_Init();
   ADS8688_Init();
-  median_filter_init(&adc_median_filter, 10);
+  App_Moter_Init();
 
 
   for(;;)
@@ -203,18 +203,27 @@ void Flow_controller_Start(void *argument)
       g_usart_rx_sta = 0;
     }
 
-    Get_MAN_CH_Data(MAN_CH_0, &adc_data_tmp);
-    adc_data = median_filter(&adc_median_filter, adc_data_tmp);
+    Flow_ControlUpdateAll();
 
-    /* CH0 配置为单极性 0~2.5*VREF (0~10.24V)，码值 0x0000=0V, 0xFFFF=10.24V */
-    volt_mV = (float)adc_data * 10240.0f / 65536.0f;
+    if (++print_div >= 10U)
+    {
+      print_div = 0;
 
-    char msg[64];
-    snprintf(msg, sizeof(msg), "raw=0x%04X, filt=0x%04X, volt=%d mV\r\n",
-         adc_data_tmp, adc_data, (int)volt_mV);
-    UartSendString(msg);
+      char msg[160];
+      snprintf(msg, sizeof(msg),
+           "f1 sp=%d fb=%d out=%dmV hz=%d, f2 sp=%d fb=%d out=%dmV hz=%d\r\n",
+           (int)Flow_GetTarget(FLOW_CH_1),
+           (int)Flow_GetFeedback(FLOW_CH_1),
+           (int)Flow_GetOutputMv(FLOW_CH_1),
+           (int)Flow_GetOutputHz(FLOW_CH_1),
+           (int)Flow_GetTarget(FLOW_CH_2),
+           (int)Flow_GetFeedback(FLOW_CH_2),
+           (int)Flow_GetOutputMv(FLOW_CH_2),
+           (int)Flow_GetOutputHz(FLOW_CH_2));
+      UartSendString(msg);
+    }
 
-    osDelay(1000);
+    osDelay(FLOW_CONTROL_PERIOD_MS);
   }
   /* USER CODE END Flow_controller_Start */
 }

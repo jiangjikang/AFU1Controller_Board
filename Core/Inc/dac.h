@@ -42,6 +42,7 @@ void MX_DAC1_Init(void);
 
 /* USER CODE BEGIN Prototypes */
 void DAC1_Set_Vol(uint16_t vol);
+void DAC1_Set_Channel_Vol(uint32_t channel, uint16_t vol);
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus

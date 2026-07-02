@@ -16,6 +16,7 @@ typedef enum
 typedef struct
 {
     CmdType_t type;
+    uint8_t channel;
     uint16_t value;
 } Command_t;
 

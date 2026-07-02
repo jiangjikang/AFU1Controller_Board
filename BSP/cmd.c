@@ -26,14 +26,23 @@ uint8_t ParseCommand(const char *str, Command_t *cmd)
 
     char action[16];
     char object[16];
+    char arg1[16];
     int value;
+    int channel;
+    int fields;
 
-    if(sscanf(str, "%15s %15s %d", action, object, &value) != 3)    return 0;
+    cmd->type = CMD_UNKNOWN;
+    cmd->channel = 0;
+    cmd->value = 0;
+
+    fields = sscanf(str, "%15s %15s %15s %d", action, object, arg1, &value);
+    if(fields < 3)    return 0;
 
     if(strcmp(action, "set") != 0)  return 0;
 
     if(strcmp(object, "cyl") == 0)
     {
+        if(sscanf(arg1, "%d", &value) != 1)    return 0;
         cmd->type = CMD_SET_CYL;
         cmd->value = value;
         return 1;
@@ -42,7 +51,31 @@ uint8_t ParseCommand(const char *str, Command_t *cmd)
     if(strcmp(object, "flow") == 0)
     {
         cmd->type = CMD_SET_FLOW;
-        cmd->value = value;
+
+        if(fields == 3)
+        {
+            cmd->channel = 0;
+            if(sscanf(arg1, "%d", &value) != 1)
+            {
+                return 0;
+            }
+        }
+        else if(strcmp(arg1, "all") == 0)
+        {
+            cmd->channel = 0;
+        }
+        else if((sscanf(arg1, "%d", &channel) == 1) &&
+                (channel >= 1) &&
+                (channel <= FLOW_CH_NUM))
+        {
+            cmd->channel = (uint8_t)channel;
+        }
+        else
+        {
+            return 0;
+        }
+
+        cmd->value = (uint16_t)value;
         return 1;
     }
 
@@ -96,7 +129,15 @@ void ProcessUartCommand(uint8_t *rx_buf, uint16_t len)
             return;
         }
 
-        set_flow(cmd.value);
+        if(cmd.channel == 0)
+        {
+            Flow_SetAllTargets(cmd.value);
+        }
+        else if(!Flow_SetTarget((FlowChannel_t)(cmd.channel - 1U), cmd.value))
+        {
+            UartSendString("ERR: flow ch 1~2\r\n");
+            return;
+        }
 
         UartSendString("OK\r\n");
         break;

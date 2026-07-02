@@ -24,6 +24,7 @@ void median_filter_init(struct median_filter *filter, uint16_t len)
 {
     filter->len = len;
     filter->buf = malloc(len * sizeof(int32_t));
+    filter->sort_buf = malloc(len * sizeof(int32_t));
     filter->last_value = 0;
     filter->cnt = 0;
     filter->full_flag = 0;
@@ -73,7 +74,11 @@ int32_t median_filter(struct median_filter *filter, int32_t value)
     uint16_t i, j;
     int32_t temp;
 
-    int32_t *buf_copy = malloc(filter->len * sizeof(int32_t));
+    if ((filter->buf == NULL) || (filter->sort_buf == NULL))
+    {
+        filter->last_value = value;
+        return value;
+    }
 
     filter->buf[filter->cnt++] = value;
 
@@ -92,17 +97,17 @@ int32_t median_filter(struct median_filter *filter, int32_t value)
         filter->cnt = 0;
     }
 
-    memcpy(buf_copy,filter->buf,filter->len * sizeof(int32_t));
+    memcpy(filter->sort_buf,filter->buf,filter->len * sizeof(int32_t));
 
     for (i = 0; i < filter->len - 1; i++)
     {
         for (j = 0; j < filter->len - i - 1; j++)
         {
-            if (buf_copy[j] > buf_copy[j + 1])
+            if (filter->sort_buf[j] > filter->sort_buf[j + 1])
             {
-                temp = buf_copy[j];
-                buf_copy[j] = buf_copy[j + 1];
-                buf_copy[j + 1] = temp;
+                temp = filter->sort_buf[j];
+                filter->sort_buf[j] = filter->sort_buf[j + 1];
+                filter->sort_buf[j + 1] = temp;
             }
         }
     }
@@ -110,14 +115,12 @@ int32_t median_filter(struct median_filter *filter, int32_t value)
     uint16_t mid_index = (filter->len - 1) >> 1;
     if((filter->len & 0x01) > 0)
     {
-        filter->last_value = ( buf_copy[mid_index-1] + buf_copy[mid_index] + buf_copy[mid_index+1] )/3;
+        filter->last_value = ( filter->sort_buf[mid_index-1] + filter->sort_buf[mid_index] + filter->sort_buf[mid_index+1] )/3;
     }
     else
     {
-        filter->last_value = (buf_copy[mid_index-1] + buf_copy[mid_index] + buf_copy[mid_index + 1] + buf_copy[mid_index + 2]) >> 2;
+        filter->last_value = (filter->sort_buf[mid_index-1] + filter->sort_buf[mid_index] + filter->sort_buf[mid_index + 1] + filter->sort_buf[mid_index + 2]) >> 2;
     }
-
-    free(buf_copy);
 
     return filter->last_value;
 }
