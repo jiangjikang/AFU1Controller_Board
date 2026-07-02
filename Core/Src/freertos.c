@@ -211,12 +211,14 @@ void Flow_controller_Start(void *argument)
 
       char msg[160];
       snprintf(msg, sizeof(msg),
-           "f1 sp=%d fb=%d out=%dmV hz=%d, f2 sp=%d fb=%d out=%dmV hz=%d\r\n",
+           "f1 sp=%d ctl=%d fb=%d out=%dmV hz=%d, f2 sp=%d ctl=%d fb=%d out=%dmV hz=%d\r\n",
            (int)Flow_GetTarget(FLOW_CH_1),
+           (int)Flow_GetControlTarget(FLOW_CH_1),
            (int)Flow_GetFeedback(FLOW_CH_1),
            (int)Flow_GetOutputMv(FLOW_CH_1),
            (int)Flow_GetOutputHz(FLOW_CH_1),
            (int)Flow_GetTarget(FLOW_CH_2),
+           (int)Flow_GetControlTarget(FLOW_CH_2),
            (int)Flow_GetFeedback(FLOW_CH_2),
            (int)Flow_GetOutputMv(FLOW_CH_2),
            (int)Flow_GetOutputHz(FLOW_CH_2));

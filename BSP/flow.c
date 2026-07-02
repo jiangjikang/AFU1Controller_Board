@@ -20,6 +20,7 @@
 #define FLOW_SENSOR_FULL_MA      20.0f
 #define FLOW_SENSOR_ZERO_MV      (FLOW_SENSOR_ZERO_MA * FLOW_SENSOR_RES_OHM)
 #define FLOW_SENSOR_FULL_MV      (FLOW_SENSOR_FULL_MA * FLOW_SENSOR_RES_OHM)
+#define FLOW_TARGET_HIGH_OFFSET  2.0f
 #define FLOW_PID_TRIM_LIMIT_MV   900.0f
 #define FLOW_PID_KP              4.0f
 #define FLOW_PID_KI              1.5f
@@ -31,6 +32,7 @@ typedef struct
     PID_TypeDef pid;
     struct median_filter filter;
     float target_flow;
+    float control_target_flow;
     float feedback_flow;
     float feedforward_mv;
     float pid_trim_mv;
@@ -107,11 +109,19 @@ uint8_t Flow_SetTarget(FlowChannel_t ch, uint16_t flow)
     }
 
     float target = Flow_Clamp((float)flow, MAX_FLOW, 0.0f);
+    float control_target = target;
+
+    if (target > 0.0f)
+    {
+        control_target += FLOW_TARGET_HIGH_OFFSET;
+        control_target = Flow_Clamp(control_target, MAX_FLOW, 0.0f);
+    }
 
     flow_ctrl[ch].target_flow = target;
-    PID_ChangeSP(&flow_ctrl[ch].pid, target);
+    flow_ctrl[ch].control_target_flow = control_target;
+    PID_ChangeSP(&flow_ctrl[ch].pid, control_target);
     PID_Reset(&flow_ctrl[ch].pid);
-    flow_ctrl[ch].feedforward_mv = target * FLOW_DAC_CMD_MAX_MV / MAX_FLOW;
+    flow_ctrl[ch].feedforward_mv = control_target * FLOW_DAC_CMD_MAX_MV / MAX_FLOW;
     flow_ctrl[ch].pid_trim_mv = 0.0f;
 
     if (target <= 0.0f)
@@ -177,7 +187,7 @@ void Flow_ControlUpdateAll(void)
         }
         else
         {
-            flow_ctrl[ch].feedforward_mv = flow_ctrl[ch].target_flow *
+            flow_ctrl[ch].feedforward_mv = flow_ctrl[ch].control_target_flow *
                                            FLOW_DAC_CMD_MAX_MV / MAX_FLOW;
             flow_ctrl[ch].pid_trim_mv = PID_Compute(&flow_ctrl[ch].pid,
                                                     flow_ctrl[ch].feedback_flow);
@@ -200,6 +210,11 @@ void Flow_ControlUpdateAll(void)
 float Flow_GetTarget(FlowChannel_t ch)
 {
     return Flow_IsValidChannel(ch) ? flow_ctrl[ch].target_flow : 0.0f;
+}
+
+float Flow_GetControlTarget(FlowChannel_t ch)
+{
+    return Flow_IsValidChannel(ch) ? flow_ctrl[ch].control_target_flow : 0.0f;
 }
 
 float Flow_GetFeedback(FlowChannel_t ch)

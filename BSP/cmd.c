@@ -42,8 +42,31 @@ uint8_t ParseCommand(const char *str, Command_t *cmd)
 
     if(strcmp(object, "cyl") == 0)
     {
-        if(sscanf(arg1, "%d", &value) != 1)    return 0;
         cmd->type = CMD_SET_CYL;
+
+        if(fields == 3)
+        {
+            if(sscanf(arg1, "%d", &value) != 1)    return 0;
+            cmd->channel = 0;
+            cmd->value = (uint16_t)value;
+            return 1;
+        }
+
+        if(strcmp(arg1, "all") == 0)
+        {
+            cmd->channel = 0xFFU;
+            cmd->value = (uint16_t)value;
+            return 1;
+        }
+
+        if((sscanf(arg1, "%d", &channel) != 1) ||
+           (channel < 1) ||
+           (channel > 7))
+        {
+            return 0;
+        }
+
+        cmd->channel = (uint8_t)channel;
         cmd->value = value;
         return 1;
     }
@@ -103,19 +126,43 @@ void ProcessUartCommand(uint8_t *rx_buf, uint16_t len)
     {
     case CMD_SET_CYL:
 
-        if(cmd.value > 7)
+        if(cmd.channel == 0U)
         {
-            UartSendString("ERR: cyl 0~7\r\n");
-            return;
-        }
+            if(cmd.value > 7)
+            {
+                UartSendString("ERR: cyl 0~7\r\n");
+                return;
+            }
 
-        if(cmd.value == 0)
+            if(cmd.value == 0)
+            {
+                Cylinder_CloseAll();
+            }
+            else
+            {
+                Cylinder_Open((Cylinder_t)cmd.value);
+            }
+        }
+        else if(cmd.channel == 0xFFU)
         {
-            Cylinder_CloseAll();
+            if(cmd.value == 0)
+            {
+                Cylinder_CloseAll();
+            }
+            else
+            {
+                Cylinder_SetMask(0x7FU);
+            }
         }
         else
         {
-            Cylinder_Open((Cylinder_t)cmd.value);
+            if(cmd.value > 1)
+            {
+                UartSendString("ERR: cyl state 0/1\r\n");
+                return;
+            }
+
+            Cylinder_Set((Cylinder_t)cmd.channel, (uint8_t)cmd.value);
         }
 
         UartSendString("OK\r\n");

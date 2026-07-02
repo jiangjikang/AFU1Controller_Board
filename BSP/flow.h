@@ -27,6 +27,7 @@ void App_Moter_Init(void);
 void Flow_ControlUpdateAll(void);
 float Flow_FeedbackMvToFlow(float volt_mV);
 float Flow_GetTarget(FlowChannel_t ch);
+float Flow_GetControlTarget(FlowChannel_t ch);
 float Flow_GetFeedback(FlowChannel_t ch);
 float Flow_GetOutputMv(FlowChannel_t ch);
 float Flow_GetOutputHz(FlowChannel_t ch);

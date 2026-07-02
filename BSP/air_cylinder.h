@@ -5,6 +5,7 @@
 #ifndef AFU1_CAIL_BOARD_AIR_CYLINDER_H
 #define AFU1_CAIL_BOARD_AIR_CYLINDER_H
 
+#include <stdint.h>
 #include "stm32h7xx.h"
 
 
@@ -43,9 +44,14 @@ typedef enum
 
 
 extern Cylinder_t current_cylinder;
+extern uint8_t current_cylinder_mask;
 
 void Cylinder_CloseAll(void);
 void Cylinder_Open(Cylinder_t cyl);
+void Cylinder_Close(Cylinder_t cyl);
+void Cylinder_Set(Cylinder_t cyl, uint8_t enable);
+void Cylinder_SetMask(uint8_t mask);
+uint8_t Cylinder_GetMask(void);
 
 void ProcessUartCommand(uint8_t *cmd, uint16_t len);
 
