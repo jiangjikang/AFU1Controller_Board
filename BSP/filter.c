@@ -87,7 +87,7 @@ int32_t median_filter(struct median_filter *filter, int32_t value)
         filter->full_flag = 1;
     }
 
-    if (filter->full_flag != 1)    // 数据开始未填满输出实时值
+    if (filter->full_flag != 1)
     {
         return value;
     }

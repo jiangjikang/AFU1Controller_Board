@@ -209,17 +209,23 @@ void Flow_controller_Start(void *argument)
     {
       print_div = 0;
 
-      char msg[160];
+      char msg[220];
       snprintf(msg, sizeof(msg),
-           "f1 sp=%d ctl=%d fb=%d out=%dmV hz=%d, f2 sp=%d ctl=%d fb=%d out=%dmV hz=%d\r\n",
+           "f1 sp=%d/%d fb=%d raw=0x%04X filt=0x%04X %dmV %dmA, f2 sp=%d/%d fb=%d raw=0x%04X filt=0x%04X %dmV %dmA out=%dmV hz=%d\r\n",
            (int)Flow_GetTarget(FLOW_CH_1),
-           (int)Flow_GetControlTarget(FLOW_CH_1),
+           (int)Flow_GetMaxFlow(FLOW_CH_1),
            (int)Flow_GetFeedback(FLOW_CH_1),
-           (int)Flow_GetOutputMv(FLOW_CH_1),
-           (int)Flow_GetOutputHz(FLOW_CH_1),
+           Flow_GetRawAdc(FLOW_CH_1),
+           Flow_GetFiltAdc(FLOW_CH_1),
+           (int)Flow_GetFeedbackMv(FLOW_CH_1),
+           (int)Flow_GetFeedbackMa(FLOW_CH_1),
            (int)Flow_GetTarget(FLOW_CH_2),
-           (int)Flow_GetControlTarget(FLOW_CH_2),
+           (int)Flow_GetMaxFlow(FLOW_CH_2),
            (int)Flow_GetFeedback(FLOW_CH_2),
+           Flow_GetRawAdc(FLOW_CH_2),
+           Flow_GetFiltAdc(FLOW_CH_2),
+           (int)Flow_GetFeedbackMv(FLOW_CH_2),
+           (int)Flow_GetFeedbackMa(FLOW_CH_2),
            (int)Flow_GetOutputMv(FLOW_CH_2),
            (int)Flow_GetOutputHz(FLOW_CH_2));
       UartSendString(msg);

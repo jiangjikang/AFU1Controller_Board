@@ -170,20 +170,32 @@ void ProcessUartCommand(uint8_t *rx_buf, uint16_t len)
 
     case CMD_SET_FLOW:
 
-        if(cmd.value > MAX_FLOW)
-        {
-            UartSendString("ERR: flow range\r\n");
-            return;
-        }
-
         if(cmd.channel == 0)
         {
+            if((cmd.value > Flow_GetMaxFlow(FLOW_CH_1)) ||
+               (cmd.value > Flow_GetMaxFlow(FLOW_CH_2)))
+            {
+                UartSendString("ERR: flow all range\r\n");
+                return;
+            }
+
             Flow_SetAllTargets(cmd.value);
         }
-        else if(!Flow_SetTarget((FlowChannel_t)(cmd.channel - 1U), cmd.value))
+        else
         {
-            UartSendString("ERR: flow ch 1~2\r\n");
-            return;
+            FlowChannel_t flow_ch = (FlowChannel_t)(cmd.channel - 1U);
+
+            if(cmd.value > Flow_GetMaxFlow(flow_ch))
+            {
+                UartSendString("ERR: flow range\r\n");
+                return;
+            }
+
+            if(!Flow_SetTarget(flow_ch, cmd.value))
+            {
+                UartSendString("ERR: flow ch 1~2\r\n");
+                return;
+            }
         }
 
         UartSendString("OK\r\n");
