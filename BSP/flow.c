@@ -23,7 +23,6 @@
 #define FLOW_CH_1_FULL_MV        (FLOW_SENSOR_FULL_MA * FLOW_CH_1_SENSOR_RES_OHM)
 #define FLOW_CH_2_ZERO_MV        (FLOW_SENSOR_ZERO_MA * FLOW_CH_2_SENSOR_RES_OHM)
 #define FLOW_CH_2_FULL_MV        (FLOW_SENSOR_FULL_MA * FLOW_CH_2_SENSOR_RES_OHM)
-#define FLOW_TARGET_HIGH_OFFSET  2.0f
 #define FLOW_PID_TRIM_LIMIT_MV   900.0f
 #define FLOW_PID_KP              4.0f
 #define FLOW_PID_KI              1.5f
@@ -141,21 +140,15 @@ void DAC1_Set_Vol(uint16_t vo1)
     DAC1_Set_Channel_Vol(DAC_CHANNEL_1, vo1);
 }
 
-uint8_t Flow_SetTarget(FlowChannel_t ch, uint16_t flow)
+uint8_t Flow_SetTarget(FlowChannel_t ch, float flow)
 {
     if (!Flow_IsValidChannel(ch))
     {
         return 0;
     }
 
-    float target = Flow_Clamp((float)flow, flow_ctrl[ch].max_flow, 0.0f);
+    float target = Flow_Clamp(flow, flow_ctrl[ch].max_flow, 0.0f);
     float control_target = target;
-
-    if (target > 0.0f)
-    {
-        control_target += FLOW_TARGET_HIGH_OFFSET;
-        control_target = Flow_Clamp(control_target, flow_ctrl[ch].max_flow, 0.0f);
-    }
 
     flow_ctrl[ch].target_flow = target;
     flow_ctrl[ch].control_target_flow = control_target;
@@ -174,7 +167,7 @@ uint8_t Flow_SetTarget(FlowChannel_t ch, uint16_t flow)
     return 1;
 }
 
-void Flow_SetAllTargets(uint16_t flow)
+void Flow_SetAllTargets(float flow)
 {
     for (FlowChannel_t ch = FLOW_CH_1; ch < FLOW_CH_NUM; ch++)
     {

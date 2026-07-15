@@ -209,19 +209,27 @@ void Flow_controller_Start(void *argument)
     {
       print_div = 0;
 
+      int f1_sp_x10 = (int)(Flow_GetTarget(FLOW_CH_1) * 10.0f + 0.5f);
+      int f1_fb_x10 = (int)(Flow_GetFeedback(FLOW_CH_1) * 10.0f + 0.5f);
+      int f2_sp_x10 = (int)(Flow_GetTarget(FLOW_CH_2) * 10.0f + 0.5f);
+      int f2_fb_x10 = (int)(Flow_GetFeedback(FLOW_CH_2) * 10.0f + 0.5f);
       char msg[220];
       snprintf(msg, sizeof(msg),
-           "f1 sp=%d/%d fb=%d raw=0x%04X filt=0x%04X %dmV %dmA, f2 sp=%d/%d fb=%d raw=0x%04X filt=0x%04X %dmV %dmA out=%dmV hz=%d\r\n",
-           (int)Flow_GetTarget(FLOW_CH_1),
+           "f1 sp=%d.%d/%d fb=%d.%d raw=0x%04X filt=0x%04X %dmV %dmA, f2 sp=%d.%d/%d fb=%d.%d raw=0x%04X filt=0x%04X %dmV %dmA out=%dmV hz=%d\r\n",
+           f1_sp_x10 / 10,
+           f1_sp_x10 % 10,
            (int)Flow_GetMaxFlow(FLOW_CH_1),
-           (int)Flow_GetFeedback(FLOW_CH_1),
+           f1_fb_x10 / 10,
+           f1_fb_x10 % 10,
            Flow_GetRawAdc(FLOW_CH_1),
            Flow_GetFiltAdc(FLOW_CH_1),
            (int)Flow_GetFeedbackMv(FLOW_CH_1),
            (int)Flow_GetFeedbackMa(FLOW_CH_1),
-           (int)Flow_GetTarget(FLOW_CH_2),
+           f2_sp_x10 / 10,
+           f2_sp_x10 % 10,
            (int)Flow_GetMaxFlow(FLOW_CH_2),
-           (int)Flow_GetFeedback(FLOW_CH_2),
+           f2_fb_x10 / 10,
+           f2_fb_x10 % 10,
            Flow_GetRawAdc(FLOW_CH_2),
            Flow_GetFiltAdc(FLOW_CH_2),
            (int)Flow_GetFeedbackMv(FLOW_CH_2),

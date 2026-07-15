@@ -23,8 +23,8 @@ void DAC1_Set_Vol(uint16_t vo1);
 void DAC1_Set_Channel_Vol(uint32_t channel, uint16_t vo1);
 
 void set_flow(uint16_t flow);
-uint8_t Flow_SetTarget(FlowChannel_t ch, uint16_t flow);
-void Flow_SetAllTargets(uint16_t flow);
+uint8_t Flow_SetTarget(FlowChannel_t ch, float flow);
+void Flow_SetAllTargets(float flow);
 void App_Moter_Init(void);
 void Flow_ControlUpdateAll(void);
 float Flow_FeedbackMvToFlow(FlowChannel_t ch, float volt_mV);
