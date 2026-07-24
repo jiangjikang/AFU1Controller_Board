@@ -32,6 +32,8 @@ extern "C" {
 
 /* USER CODE END Includes */
 
+extern UART_HandleTypeDef huart7;
+
 extern UART_HandleTypeDef huart1;
 
 /* USER CODE BEGIN Private defines */
@@ -40,6 +42,7 @@ extern uint8_t g_rx_buffer[1];       /* HAL库USART接收Buffer */
 extern uint8_t  g_usart_rx_buf[200];  /* 接收缓冲,最大USART_REC_LEN个字节.末字节为换行符 */
 /* USER CODE END Private defines */
 
+void MX_UART7_Init(void);
 void MX_USART1_UART_Init(void);
 
 /* USER CODE BEGIN Prototypes */
