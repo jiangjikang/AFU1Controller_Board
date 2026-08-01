@@ -19,11 +19,15 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "usart.h"
+#include "cmsis_os2.h"
+#include "../../BSP/modbusSlave.h"
 
 /* USER CODE BEGIN 0 */
-uint16_t g_usart_rx_sta = 0;
+volatile uint16_t g_usart_rx_sta = 0;
 uint8_t g_usart_rx_buf[200];
 uint8_t g_rx_buffer[1];          /* HAL库使用的串口接收缓冲 */
+
+extern osThreadId_t Host_ProtocolHandle;
 /* USER CODE END 0 */
 
 UART_HandleTypeDef huart7;
@@ -247,33 +251,23 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 
   if (huart->Instance == USART1)
   {
-    if ((g_usart_rx_sta & 0x8000) == 0)                   /* 接收未完成 */
+    if ((g_usart_rx_sta & 0x8000U) == 0U)
     {
-      if (g_usart_rx_sta & 0x4000)                      /* 接收到了0x0d? */
-      {
-        if (g_rx_buffer[0] != 0x0a)                   /* 接收到了0x0a? (必须先接收到0x0d,才检查0x0a) */
-        {
-          g_usart_rx_sta = 0;                       /* 接收错误,重新开始 */
-        }
-        else
-        {
-          g_usart_rx_sta |= 0x8000;                 /* 收到了0x0a,标记接收完成了 */
-        }
-      }
-      else                                              /* 还没收到0X0d */
-      {
-        if (g_rx_buffer[0] == 0x0d)
-        {
-          g_usart_rx_sta |= 0x4000;                 /* 标记接收到了0x0d */
-        }
-        else
-        {
-          g_usart_rx_buf[g_usart_rx_sta & 0X3FFF] = g_rx_buffer[0];   /* 存储数据到 g_usart_rx_buf */
-          g_usart_rx_sta++;
+      uint16_t received_length = g_usart_rx_sta & 0x3FFFU;
 
-          if (g_usart_rx_sta > (200 - 1))
+      if (received_length < MODBUS_RTU_WRITE_SINGLE_REGISTER_LENGTH)
+      {
+        g_usart_rx_buf[received_length] = g_rx_buffer[0];
+        received_length++;
+        g_usart_rx_sta = received_length;
+
+        if (received_length == MODBUS_RTU_WRITE_SINGLE_REGISTER_LENGTH)
+        {
+          g_usart_rx_sta |= 0x8000U;
+          if (Host_ProtocolHandle != NULL)
           {
-            g_usart_rx_sta = 0;                   /* 接收数据溢出,重新开始接收 */
+            (void)osThreadFlagsSet(Host_ProtocolHandle,
+                                    MODBUS_RTU_FRAME_READY_FLAG);
           }
         }
       }

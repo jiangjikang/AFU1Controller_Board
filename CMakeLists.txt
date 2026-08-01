@@ -51,8 +51,8 @@ add_executable(${CMAKE_PROJECT_NAME}
         BSP/crc16.h
         BSP/host_protocol.c
         BSP/host_protocol.h
-        BSP/modbus.c
-        BSP/modbus.h
+        BSP/modbusSlave.c
+        BSP/modbusSlave.h
 )
 
 # Add STM32CubeMX generated sources

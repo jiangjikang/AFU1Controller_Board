@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 #define FLOW_CH_1_MAX_FLOW       300.0f
-#define FLOW_CH_2_MAX_FLOW       53.0f
+#define FLOW_CH_2_MAX_FLOW       70.0f
 #define MAX_FLOW                 FLOW_CH_1_MAX_FLOW
 #define FLOW_CONTROL_PERIOD_MS   100U
 

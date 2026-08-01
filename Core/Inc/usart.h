@@ -37,7 +37,7 @@ extern UART_HandleTypeDef huart7;
 extern UART_HandleTypeDef huart1;
 
 /* USER CODE BEGIN Private defines */
-extern uint16_t g_usart_rx_sta;                 /* 接收状态标记 */
+extern volatile uint16_t g_usart_rx_sta;        /* 接收状态标记 */
 extern uint8_t g_rx_buffer[1];       /* HAL库USART接收Buffer */
 extern uint8_t  g_usart_rx_buf[200];  /* 接收缓冲,最大USART_REC_LEN个字节.末字节为换行符 */
 /* USER CODE END Private defines */

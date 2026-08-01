@@ -23,17 +23,13 @@
 #include "main.h"
 #include "FreeRTOS.h"
 #include "cmsis_os2.h"
+#include "../../BSP/modbusSlave.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 
-#include <stdio.h>
-#include <string.h>
-#include "../../BSP/cmd.h"
 #include "usart.h"
-#include "../../BSP/air_cylinder.h"
 #include "../../BSP/ads8688.h"
-#include "../../BSP/filter.h"
 #include "../../BSP/flow.h"
 #include "dwt.h"
 /* USER CODE END Includes */
@@ -78,6 +74,13 @@ const osThreadAttr_t Flow_controller_attributes = {
   .stack_size = 512 * 4,
   .priority = (osPriority_t) osPriorityHigh,
 };
+/* Definitions for Host_Protocol */
+osThreadId_t Host_ProtocolHandle;
+const osThreadAttr_t Host_Protocol_attributes = {
+  .name = "Host_Protocol",
+  .stack_size = 256 * 4,
+  .priority = (osPriority_t) osPriorityHigh,
+};
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
@@ -87,6 +90,7 @@ const osThreadAttr_t Flow_controller_attributes = {
 void AirCylinderTask(void *argument);
 void Board_LED_Start(void *argument);
 void Flow_controller_Start(void *argument);
+void Host_Protocol_Start(void *argument);
 
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
 
@@ -125,6 +129,9 @@ void MX_FREERTOS_Init(void) {
 
   /* creation of Flow_controller */
   Flow_controllerHandle = osThreadNew(Flow_controller_Start, NULL, &Flow_controller_attributes);
+
+  /* creation of Host_Protocol */
+  Host_ProtocolHandle = osThreadNew(Host_Protocol_Start, NULL, &Host_Protocol_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -185,10 +192,6 @@ void Flow_controller_Start(void *argument)
 {
   /* USER CODE BEGIN Flow_controller_Start */
   /* Infinite loop */
-  uint16_t len = 0;
-  uint8_t print_div = 0;
-
-
   DWT_Init();
   ADS8688_Init();
   App_Moter_Init();
@@ -196,52 +199,47 @@ void Flow_controller_Start(void *argument)
 
   for(;;)
   {
-    if (g_usart_rx_sta & 0x8000)
-    {
-      len = g_usart_rx_sta & 0x3fff;
-      ProcessUartCommand(g_usart_rx_buf, len);
-      g_usart_rx_sta = 0;
-    }
-
     Flow_ControlUpdateAll();
-
-    if (++print_div >= 10U)
-    {
-      print_div = 0;
-
-      int f1_sp_x10 = (int)(Flow_GetTarget(FLOW_CH_1) * 10.0f + 0.5f);
-      int f1_fb_x10 = (int)(Flow_GetFeedback(FLOW_CH_1) * 10.0f + 0.5f);
-      int f2_sp_x10 = (int)(Flow_GetTarget(FLOW_CH_2) * 10.0f + 0.5f);
-      int f2_fb_x10 = (int)(Flow_GetFeedback(FLOW_CH_2) * 10.0f + 0.5f);
-      char msg[220];
-      snprintf(msg, sizeof(msg),
-           "f1 sp=%d.%d/%d fb=%d.%d raw=0x%04X filt=0x%04X %dmV %dmA, f2 sp=%d.%d/%d fb=%d.%d raw=0x%04X filt=0x%04X %dmV %dmA out=%dmV hz=%d\r\n",
-           f1_sp_x10 / 10,
-           f1_sp_x10 % 10,
-           (int)Flow_GetMaxFlow(FLOW_CH_1),
-           f1_fb_x10 / 10,
-           f1_fb_x10 % 10,
-           Flow_GetRawAdc(FLOW_CH_1),
-           Flow_GetFiltAdc(FLOW_CH_1),
-           (int)Flow_GetFeedbackMv(FLOW_CH_1),
-           (int)Flow_GetFeedbackMa(FLOW_CH_1),
-           f2_sp_x10 / 10,
-           f2_sp_x10 % 10,
-           (int)Flow_GetMaxFlow(FLOW_CH_2),
-           f2_fb_x10 / 10,
-           f2_fb_x10 % 10,
-           Flow_GetRawAdc(FLOW_CH_2),
-           Flow_GetFiltAdc(FLOW_CH_2),
-           (int)Flow_GetFeedbackMv(FLOW_CH_2),
-           (int)Flow_GetFeedbackMa(FLOW_CH_2),
-           (int)Flow_GetOutputMv(FLOW_CH_2),
-           (int)Flow_GetOutputHz(FLOW_CH_2));
-      UartSendString(msg);
-    }
 
     osDelay(FLOW_CONTROL_PERIOD_MS);
   }
   /* USER CODE END Flow_controller_Start */
+}
+
+/* USER CODE BEGIN Header_Host_Protocol_Start */
+/**
+* @brief Function implementing the Host_Protocol thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_Host_Protocol_Start */
+void Host_Protocol_Start(void *argument)
+{
+  /* USER CODE BEGIN Host_Protocol_Start */
+  uint8_t response[MODBUS_RTU_WRITE_SINGLE_REGISTER_LENGTH];
+
+  for (;;)
+  {
+    uint32_t flags = osThreadFlagsWait(MODBUS_RTU_FRAME_READY_FLAG,
+                                       osFlagsWaitAny,
+                                       osWaitForever);
+    if ((flags & osFlagsError) == 0U)
+    {
+      uint16_t request_length = g_usart_rx_sta & 0x3FFFU;
+      uint16_t response_length = ModbusSlave_ProcessRtuFrame(g_usart_rx_buf,
+                                                              request_length,
+                                                              response,
+                                                              sizeof(response));
+
+      if (response_length > 0U)
+      {
+        (void)HAL_UART_Transmit(&huart1, response, response_length, 10U);
+      }
+
+      g_usart_rx_sta = 0U;
+    }
+  }
+  /* USER CODE END Host_Protocol_Start */
 }
 
 /* Private application code --------------------------------------------------*/
