@@ -24,9 +24,9 @@
 #define FLOW_CH_2_ZERO_MV        (FLOW_SENSOR_ZERO_MA * FLOW_CH_2_SENSOR_RES_OHM)
 #define FLOW_CH_2_FULL_MV        (FLOW_SENSOR_FULL_MA * FLOW_CH_2_SENSOR_RES_OHM)
 #define FLOW_PID_TRIM_LIMIT_MV   900.0f
-#define FLOW_PID_KP              4.0f
-#define FLOW_PID_KI              1.5f
-#define FLOW_PID_KD              0.0f
+#define FLOW_PID_KP              20.0f
+#define FLOW_PID_KI              2.5f
+#define FLOW_PID_KD              0.3f
 #define FLOW_FILTER_LEN          10U
 #define FLOW_CH_1_ADC_CMD        MAN_CH_0
 #define FLOW_CH_2_ADC_CMD        MAN_CH_1

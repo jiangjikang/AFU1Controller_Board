@@ -46,6 +46,26 @@ static uint16_t ModbusSlave_BuildException(uint8_t slave_address,
 }
 
 /**
+ * @brief Select the flow-control channel from the current cylinder state.
+ *
+ * If cylinder 1 or cylinder 2 is open, the second inverter is selected.
+ * All other cylinder combinations use the first inverter.
+ *
+ * @return FlowChannel_t
+ *         - FLOW_CH_2: Cylinder 1 or cylinder 2 is open
+ *         - FLOW_CH_1: Neither cylinder 1 nor cylinder 2 is open
+ */
+static FlowChannel_t ModbusSlave_SelectFlowChannel(void)
+{
+    const uint8_t cylinder_1_or_2_mask = (uint8_t)((1U << (CYL_1 - 1U)) |
+                                                    (1U << (CYL_2 - 1U)));
+
+    return ((Cylinder_GetMask() & cylinder_1_or_2_mask) != 0U) ?
+           FLOW_CH_2 :
+           FLOW_CH_1;
+}
+
+/**
  * @brief Parse and execute one Modbus RTU request frame.
  *
  * Supported holding registers:
@@ -72,6 +92,7 @@ uint16_t ModbusSlave_ProcessRtuFrame(const uint8_t *request,
     uint16_t register_address;
     uint16_t register_value;
     uint8_t is_broadcast;
+    FlowChannel_t selected_flow_channel;
 
     if ((request == NULL) || (response == NULL) ||
         (request_length != MODBUS_RTU_WRITE_SINGLE_REGISTER_LENGTH))
@@ -106,7 +127,10 @@ uint16_t ModbusSlave_ProcessRtuFrame(const uint8_t *request,
     switch (register_address)
     {
     case MODBUS_REG_FLOW_SETPOINT:
-        if (register_value > (uint16_t)(FLOW_CH_1_MAX_FLOW * MODBUS_FLOW_SETPOINT_SCALE))
+        selected_flow_channel = ModbusSlave_SelectFlowChannel();
+
+        if (register_value > (uint16_t)(Flow_GetMaxFlow(selected_flow_channel) *
+                                        MODBUS_FLOW_SETPOINT_SCALE))
         {
             return is_broadcast ? 0U :
                    ModbusSlave_BuildException(request[0], request[1],
@@ -114,7 +138,9 @@ uint16_t ModbusSlave_ProcessRtuFrame(const uint8_t *request,
                                               response, response_capacity);
         }
 
-        (void)Flow_SetTarget(FLOW_CH_1,
+        (void)Flow_SetTarget((selected_flow_channel == FLOW_CH_1) ? FLOW_CH_2 : FLOW_CH_1,
+                             0.0f);
+        (void)Flow_SetTarget(selected_flow_channel,
                              (float)register_value / MODBUS_FLOW_SETPOINT_SCALE);
         break;
 
