@@ -23,7 +23,6 @@
 #include "main.h"
 #include "FreeRTOS.h"
 #include "cmsis_os2.h"
-#include "../../BSP/modbusSlave.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -32,6 +31,7 @@
 #include "../../BSP/ads8688.h"
 #include "../../BSP/flow.h"
 #include "dwt.h"
+#include "..\..\BSP/modbusSlave.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -78,8 +78,8 @@ const osThreadAttr_t Flow_controller_attributes = {
 osThreadId_t Host_ProtocolHandle;
 const osThreadAttr_t Host_Protocol_attributes = {
   .name = "Host_Protocol",
-  .stack_size = 256 * 4,
-  .priority = (osPriority_t) osPriorityHigh,
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityLow,
 };
 
 /* Private function prototypes -----------------------------------------------*/
@@ -216,7 +216,7 @@ void Flow_controller_Start(void *argument)
 void Host_Protocol_Start(void *argument)
 {
   /* USER CODE BEGIN Host_Protocol_Start */
-  uint8_t response[MODBUS_RTU_WRITE_SINGLE_REGISTER_LENGTH];
+  uint8_t response[MODBUS_RTU_MAX_RESPONSE_LENGTH];
 
   for (;;)
   {

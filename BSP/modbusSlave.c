@@ -8,6 +8,8 @@
 #define MODBUS_EXCEPTION_ILLEGAL_DATA_ADDRESS 0x02U
 #define MODBUS_EXCEPTION_ILLEGAL_DATA_VALUE   0x03U
 #define MODBUS_EXCEPTION_RESPONSE_LENGTH      5U
+#define MODBUS_READ_TWO_REGISTERS_COUNT        2U
+#define MODBUS_READ_TWO_REGISTERS_BYTE_COUNT   4U
 
 /**
  * @brief Build one Modbus RTU exception response frame.
@@ -46,6 +48,68 @@ static uint16_t ModbusSlave_BuildException(uint8_t slave_address,
 }
 
 /**
+ * @brief Build a Modbus RTU response containing two holding registers.
+ *
+ * @param slave_address     Slave address from the request.
+ * @param first_register    Value of the first holding register.
+ * @param second_register   Value of the second holding register.
+ * @param response          Response buffer.
+ * @param response_capacity Response buffer capacity in bytes.
+ *
+ * @return uint16_t
+ *         - 9: Read response length
+ *         - 0: Response buffer is too small
+ */
+static uint16_t ModbusSlave_BuildReadTwoRegistersResponse(uint8_t slave_address,
+                                                           uint16_t first_register,
+                                                           uint16_t second_register,
+                                                           uint8_t *response,
+                                                           uint16_t response_capacity)
+{
+    uint16_t crc;
+
+    if (response_capacity < MODBUS_RTU_READ_TWO_REGISTERS_RESPONSE_LENGTH)
+    {
+        return 0U;
+    }
+
+    response[0] = slave_address;
+    response[1] = MODBUS_FUNC_READ_HOLDING_REGISTERS;
+    response[2] = MODBUS_READ_TWO_REGISTERS_BYTE_COUNT;
+    response[3] = (uint8_t)(first_register >> 8);
+    response[4] = (uint8_t)(first_register & 0xFFU);
+    response[5] = (uint8_t)(second_register >> 8);
+    response[6] = (uint8_t)(second_register & 0xFFU);
+    crc = crc_16(response, 7U);
+    response[7] = (uint8_t)(crc & 0xFFU);
+    response[8] = (uint8_t)(crc >> 8);
+
+    return MODBUS_RTU_READ_TWO_REGISTERS_RESPONSE_LENGTH;
+}
+
+/**
+ * @brief Convert a flow value to the Modbus register representation.
+ *
+ * @param flow Flow value in L/min.
+ *
+ * @return uint16_t Flow value in 0.1 L/min units.
+ */
+static uint16_t ModbusSlave_FlowToRegister(float flow)
+{
+    if (flow <= 0.0f)
+    {
+        return 0U;
+    }
+
+    if (flow >= (65535.0f / MODBUS_FLOW_SETPOINT_SCALE))
+    {
+        return 65535U;
+    }
+
+    return (uint16_t)(flow * MODBUS_FLOW_SETPOINT_SCALE + 0.5f);
+}
+
+/**
  * @brief Select the flow-control channel from the current cylinder state.
  *
  * If cylinder 1 or cylinder 2 is open, the second inverter is selected.
@@ -69,6 +133,8 @@ static FlowChannel_t ModbusSlave_SelectFlowChannel(void)
  * @brief Parse and execute one Modbus RTU request frame.
  *
  * Supported holding registers:
+ * - 0x0000 to 0x0001: real-time flow of channel 1 and channel 2,
+ *   function 0x03, unit 0.1 L/min
  * - 0x0001: flow setpoint, function 0x06, unit 0.1 L/min
  * - 0x0032: cylinder control, function 0x06, value 0 to 7
  *
@@ -78,6 +144,7 @@ static FlowChannel_t ModbusSlave_SelectFlowChannel(void)
  * @param response_capacity Response buffer capacity in bytes.
  *
  * @return uint16_t
+ *         - 9: Successful read response length
  *         - 8: Successful write response length
  *         - 5: Exception response length
  *         - 0: Invalid request or no response is required
@@ -95,7 +162,7 @@ uint16_t ModbusSlave_ProcessRtuFrame(const uint8_t *request,
     FlowChannel_t selected_flow_channel;
 
     if ((request == NULL) || (response == NULL) ||
-        (request_length != MODBUS_RTU_WRITE_SINGLE_REGISTER_LENGTH))
+        (request_length != MODBUS_RTU_REQUEST_LENGTH))
     {
         return 0U;
     }
@@ -113,6 +180,32 @@ uint16_t ModbusSlave_ProcessRtuFrame(const uint8_t *request,
         return 0U;
     }
 
+    register_address = ((uint16_t)request[2] << 8) | request[3];
+    register_value = ((uint16_t)request[4] << 8) | request[5];
+
+    if (request[1] == MODBUS_FUNC_READ_HOLDING_REGISTERS)
+    {
+        if (is_broadcast)
+        {
+            return 0U;
+        }
+
+        if ((register_address != MODBUS_REG_REALTIME_FLOW_CH_1) ||
+            (register_value != MODBUS_READ_TWO_REGISTERS_COUNT))
+        {
+            return ModbusSlave_BuildException(request[0], request[1],
+                                              MODBUS_EXCEPTION_ILLEGAL_DATA_ADDRESS,
+                                              response, response_capacity);
+        }
+
+        return ModbusSlave_BuildReadTwoRegistersResponse(
+            request[0],
+            ModbusSlave_FlowToRegister(Flow_GetFeedback(FLOW_CH_1)),
+            ModbusSlave_FlowToRegister(Flow_GetFeedback(FLOW_CH_2)),
+            response,
+            response_capacity);
+    }
+
     if (request[1] != MODBUS_FUNC_WRITE_SINGLE_REGISTER)
     {
         return is_broadcast ? 0U :
@@ -120,9 +213,6 @@ uint16_t ModbusSlave_ProcessRtuFrame(const uint8_t *request,
                                           MODBUS_EXCEPTION_ILLEGAL_FUNCTION,
                                           response, response_capacity);
     }
-
-    register_address = ((uint16_t)request[2] << 8) | request[3];
-    register_value = ((uint16_t)request[4] << 8) | request[5];
 
     switch (register_address)
     {

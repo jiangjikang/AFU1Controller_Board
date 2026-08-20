@@ -19,8 +19,8 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "usart.h"
+#include "..\..\BSP\modbusSlave.h"
 #include "cmsis_os2.h"
-#include "../../BSP/modbusSlave.h"
 
 /* USER CODE BEGIN 0 */
 volatile uint16_t g_usart_rx_sta = 0;
@@ -255,13 +255,13 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
     {
       uint16_t received_length = g_usart_rx_sta & 0x3FFFU;
 
-      if (received_length < MODBUS_RTU_WRITE_SINGLE_REGISTER_LENGTH)
+      if (received_length < MODBUS_RTU_REQUEST_LENGTH)
       {
         g_usart_rx_buf[received_length] = g_rx_buffer[0];
         received_length++;
         g_usart_rx_sta = received_length;
 
-        if (received_length == MODBUS_RTU_WRITE_SINGLE_REGISTER_LENGTH)
+        if (received_length == MODBUS_RTU_REQUEST_LENGTH)
         {
           g_usart_rx_sta |= 0x8000U;
           if (Host_ProtocolHandle != NULL)
